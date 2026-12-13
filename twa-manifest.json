@@ -20,8 +20,8 @@
     "path": "./android.keystore",
     "alias": "khorchapati"
   },
-  "appVersionName": "1.11.6",
-  "appVersionCode": 11106,
+  "appVersionName": "1.12.0",
+  "appVersionCode": 11200,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://matrixrex.github.io/KhorcaPati/manifest.webmanifest",

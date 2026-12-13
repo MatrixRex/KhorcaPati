@@ -18,9 +18,9 @@ export interface ModelOption {
 }
 
 export const DEFAULT_PROVIDER_MODELS: Record<AIProviderType, string[]> = {
-    gemini: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-lite-latest'],
+    gemini: ['gemini-flash-lite-latest', 'gemini-flash-latest'],
     groq: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'],
-    openrouter: ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-r1:free', 'qwen/qwen-2.5-72b-instruct:free'],
+    openrouter: ['openrouter/free', 'google/gemma-4-31b-it:free'],
     custom: ['gpt-3.5-turbo', 'llama3']
 };
 

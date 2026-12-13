@@ -17,6 +17,12 @@ import type { AIProviderConfig } from '@/lib/aiProviders';
 
 export type AIMode = 'offline' | 'online';
 
+export interface OnboardingResume {
+    step: 'preferences' | 'method' | 'setup' | 'categories';
+    choice: 'ai' | 'manual';
+    provider: 'gemini' | 'groq' | 'openrouter';
+}
+
 interface SettingsState {
     initialBalance: number;
     language: string;
@@ -24,6 +30,8 @@ interface SettingsState {
     resetDate: number;
     /** Reset day the monthly budgets were last aligned to; see syncBudgetsToResetDate. */
     budgetResetDay?: number;
+    /** Where to resume the welcome flow if the app reloads while the user is off getting an API key. */
+    onboardingResume?: OnboardingResume;
     geminiApiKey: string;
     geminiModel: string;
     aiProviders: AIProviderConfig[];
@@ -37,6 +45,7 @@ interface SettingsState {
     setInitialBalance: (amount: number) => void;
     setLanguage: (lang: string) => void;
     markWelcomeSeen: () => void;
+    setOnboardingResume: (resume: OnboardingResume) => void;
     setResetDate: (date: number) => void;
     setBudgetResetDay: (day: number) => void;
     setGeminiApiKey: (key: string) => void;
@@ -78,7 +87,8 @@ export const useSettingsStore = create<SettingsState>()(
                 set({ language: lang });
                 i18n.changeLanguage(lang);
             },
-            markWelcomeSeen: () => set({ hasSeenWelcome: true }),
+            markWelcomeSeen: () => set({ hasSeenWelcome: true, onboardingResume: undefined }),
+            setOnboardingResume: (resume) => set({ onboardingResume: resume }),
             setResetDate: (date: number) => set({ resetDate: date }),
             setBudgetResetDay: (day: number) => set({ budgetResetDay: day }),
             setGeminiApiKey: (key: string) => set({ geminiApiKey: key }),

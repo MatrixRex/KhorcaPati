@@ -7,6 +7,7 @@ import {
     fetchProviderModels,
     DEFAULT_PROVIDER_MODELS
 } from '@/lib/aiProviders';
+import { AI_PROVIDER_PRESETS, testProviderKey } from '@/lib/aiSetup';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,33 +26,6 @@ import {
     ChevronDown,
     Check
 } from 'lucide-react';
-
-const PROVIDER_INFO: Record<AIProviderType, { name: string; keyUrl: string; placeholder: string; defaultModel: string }> = {
-    groq: {
-        name: 'Groq',
-        keyUrl: 'https://console.groq.com/keys',
-        placeholder: 'gsk_...',
-        defaultModel: 'openai/gpt-oss-20b'
-    },
-    gemini: {
-        name: 'Google Gemini',
-        keyUrl: 'https://aistudio.google.com/app/apikey',
-        placeholder: 'AIzaSy...',
-        defaultModel: 'gemini-2.0-flash'
-    },
-    openrouter: {
-        name: 'OpenRouter',
-        keyUrl: 'https://openrouter.ai/keys',
-        placeholder: 'sk-or-v1-...',
-        defaultModel: 'meta-llama/llama-3.3-70b-instruct:free'
-    },
-    custom: {
-        name: 'Custom (OpenAI Compatible)',
-        keyUrl: '',
-        placeholder: 'sk-...',
-        defaultModel: 'llama3'
-    }
-};
 
 export function AIProviderManager() {
     const {
@@ -106,59 +80,13 @@ export function AIProviderManager() {
 
     const handleTestProvider = async (provider: AIProviderConfig) => {
         setTestingMap(prev => ({ ...prev, [provider.id]: { testing: true } }));
-        try {
-            let res: Response;
-            if (provider.type === 'gemini') {
-                res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${provider.model || 'gemini-flash-lite-latest'}:generateContent?key=${provider.apiKey.trim()}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Respond with OK' }] }] })
-                });
-            } else {
-                let endpoint = '';
-                if (provider.type === 'groq') endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-                else if (provider.type === 'openrouter') endpoint = 'https://openrouter.ai/api/v1/chat/completions';
-                else endpoint = (provider.baseUrl?.replace(/\/$/, '') || 'http://localhost:11434/v1') + '/chat/completions';
-
-                res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(provider.apiKey ? { Authorization: `Bearer ${provider.apiKey.trim()}` } : {})
-                    },
-                    body: JSON.stringify({
-                        model: provider.model,
-                        messages: [{ role: 'user', content: 'Say OK' }],
-                        max_tokens: 5
-                    })
-                });
-            }
-
-            if (res.ok) {
-                setTestingMap(prev => ({
-                    ...prev,
-                    [provider.id]: { testing: false, result: { ok: true, msg: 'Connected successfully!' } }
-                }));
-            } else {
-                const errJson = await res.json().catch(() => ({}));
-                setTestingMap(prev => ({
-                    ...prev,
-                    [provider.id]: {
-                        testing: false,
-                        result: { ok: false, msg: errJson?.error?.message || `Error ${res.status}: ${res.statusText}` }
-                    }
-                }));
-            }
-        } catch (e: any) {
-            setTestingMap(prev => ({
-                ...prev,
-                [provider.id]: { testing: false, result: { ok: false, msg: e?.message || 'Connection failed' } }
-            }));
-        }
+        const result = await testProviderKey(provider);
+        const msg = !result.ok ? result.message : result.rateLimited ? 'Key works, but it is rate limited right now.' : 'Connected successfully!';
+        setTestingMap(prev => ({ ...prev, [provider.id]: { testing: false, result: { ok: result.ok, msg } } }));
     };
 
     const handleAdd = (type: AIProviderType) => {
-        const info = PROVIDER_INFO[type];
+        const info = AI_PROVIDER_PRESETS[type];
         addAIProvider({
             name: info.name,
             type,
@@ -204,7 +132,7 @@ export function AIProviderManager() {
             <div className="space-y-3">
                 {aiProviders && aiProviders.length > 0 ? (
                     aiProviders.map((provider, index) => {
-                        const info = PROVIDER_INFO[provider.type] || PROVIDER_INFO.gemini;
+                        const info = AI_PROVIDER_PRESETS[provider.type] || AI_PROVIDER_PRESETS.gemini;
                         const availableModels = modelsMap[provider.id] || (DEFAULT_PROVIDER_MODELS[provider.type] || []).map(m => ({ id: m, label: m, isFree: true }));
                         const isFetchingModels = fetchingModelsMap[provider.id];
                         const testStatus = testingMap[provider.id];

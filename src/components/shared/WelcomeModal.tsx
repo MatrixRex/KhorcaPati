@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useUIStore } from '@/stores/uiStore';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { useSettingsStore, type OnboardingResume } from '@/stores/settingsStore';
+import { finishOnboardingChoice } from '@/lib/aiSetup';
+import { MethodStep } from './onboarding/MethodStep';
+import { AIKeyStep } from './onboarding/AIKeyStep';
 import { cn } from '@/lib/utils';
 import { Check, Sun, Moon, Languages, Plus, X, Tags } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,7 +24,7 @@ const THEMES: { id: 'light' | 'dark'; labelKey: 'light' | 'dark'; icon: typeof S
 ];
 
 export function WelcomeModal() {
-    const { hasSeenWelcome, markWelcomeSeen, setLanguage, language } = useSettingsStore();
+    const { hasSeenWelcome, markWelcomeSeen, setLanguage, language, onboardingResume, setOnboardingResume } = useSettingsStore();
     const { theme, setTheme } = useUIStore();
     const { t } = useTranslation();
 
@@ -53,7 +56,8 @@ export function WelcomeModal() {
         i18n.changeLanguage(selectedLang);
     }, [selectedLang, visible]);
 
-    const [step, setStep] = useState<'preferences' | 'categories'>('preferences');
+    const { step, choice, provider }: OnboardingResume = onboardingResume ?? { step: 'preferences', choice: 'manual', provider: 'gemini' };
+    const goTo = (changes: Partial<OnboardingResume>) => setOnboardingResume({ step, choice, provider, ...changes });
     // Presets are tracked by index so switching language keeps the selection.
     const [selectedPresets, setSelectedPresets] = useState<boolean[]>(() => PRESET_CATEGORIES.map(() => true));
     const [customCategories, setCustomCategories] = useState<string[]>([]);
@@ -74,6 +78,7 @@ export function WelcomeModal() {
         try {
             await createOnboardingCategories([...presetNames.filter((_, i) => selectedPresets[i]), ...customCategories]);
         } finally {
+            finishOnboardingChoice(choice);
             setTheme(selectedTheme);
             setLanguage(selectedLang);
             markWelcomeSeen();
@@ -93,12 +98,24 @@ export function WelcomeModal() {
 
             {/* Sheet — slides up from bottom like the rest of the app */}
             <div className="fixed inset-x-0 bottom-0 z-[201] flex justify-center animate-reveal">
-                <div className="w-full max-w-md rounded-t-xl glass shadow-2xl pb-safe">
+                <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-xl glass shadow-2xl pb-safe">
 
                     {/* Drag handle */}
                     <div className="h-1.5 w-12 bg-muted/40 rounded-full mx-auto mt-3 mb-1" />
 
-                    {step === 'categories' ? (
+                    {step === 'method' ? (
+                    <MethodStep
+                        onChoose={picked => goTo({ choice: picked, step: picked === 'ai' ? 'setup' : 'categories' })}
+                        onBack={() => goTo({ step: 'preferences' })}
+                    />
+                    ) : step === 'setup' ? (
+                    <AIKeyStep
+                        provider={provider}
+                        onProviderChange={next => goTo({ provider: next })}
+                        onNext={() => goTo({ step: 'categories' })}
+                        onBack={() => goTo({ step: 'method' })}
+                    />
+                    ) : step === 'categories' ? (
                     <div className="px-6 pt-4 pb-8 space-y-5">
                         <div>
                             <h2 className="text-2xl font-black text-gradient flex items-center gap-2">
@@ -164,7 +181,7 @@ export function WelcomeModal() {
                                 type="button"
                                 variant="ghost"
                                 className="h-12 rounded-lg font-bold text-sm active:scale-95 transition-all duration-200"
-                                onClick={() => setStep('preferences')}
+                                onClick={() => goTo({ step: choice === 'ai' ? 'setup' : 'method' })}
                                 disabled={isSaving}
                             >
                                 ← {t('onboardingBack')}
@@ -267,7 +284,12 @@ export function WelcomeModal() {
                         <Button
                             type="button"
                             className="w-full h-12 rounded-lg font-bold text-sm shadow-sm active:scale-95 transition-all duration-200"
-                            onClick={() => setStep('categories')}
+                            onClick={() => {
+                                // Saved now so a reload during key setup keeps them.
+                                setLanguage(selectedLang);
+                                setTheme(selectedTheme);
+                                goTo({ step: 'method' });
+                            }}
                         >
                             {t('onboardingNext')} →
                         </Button>

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-13
+
+### Added
+- **AI or manual onboarding**: New users choose how to add expenses. The AI path guides them through creating an API key for Google Gemini, Groq or OpenRouter, checks the pasted key and saves it. The step can be skipped, and the welcome flow resumes where it was if the app reloads.
+
+### Fixed
+- Adding Google Gemini or OpenRouter as a provider used models that are no longer available. They now default to `gemini-flash-lite-latest` and `openrouter/free`.
+
 ## [1.11.2] - 2026-10-08
 
 ### Added
